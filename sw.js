@@ -1,41 +1,16 @@
-/* Service Worker — تطبيق التقارير المالية: غلاف قابل للتثبيت ويعمل دون نت */
-const CACHE = 'fin-reports-v2';
-const SHELL = ['./', './index.html', './financial-reports.html', './manifest.webmanifest', './logo.png', './logo.svg'];
-
-self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(CACHE)
-      .then(c => Promise.allSettled(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })))))
-      .then(() => self.skipWaiting())
-  );
-});
-self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys()
-      .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
-self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin === self.location.origin) {
-    /* ملفات التطبيق: من الشبكة أولاً (ليصل كل تحديث) وبديل من الكاش عند انقطاع النت */
-    e.respondWith(
-      fetch(req)
-        .then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); return r; })
-        .catch(() => caches.match(req).then(m => m || caches.match('./index.html').then(m2 => m2 || caches.match('./financial-reports.html'))))
-    );
-    return;
-  }
-  /* الخطوط ومكتبات Firebase: من الكاش فوراً مع تحديث بالخلفية */
-  e.respondWith(
-    caches.match(req).then(m => {
-      const fresh = fetch(req)
-        .then(r => { if (r && r.ok) caches.open(CACHE).then(c => c.put(req, r.clone())); return r; })
-        .catch(() => m);
-      return m || fresh;
-    })
-  );
+const CACHE='fin-reports-v3';
+const SHELL=['./','./index.html','./manifest.webmanifest','./logo-180.png'];
+const SDK=['https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js','https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js','https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'];
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>Promise.allSettled([...SHELL,...SDK].map(url=>cache.add(new Request(url,{cache:'reload'}))))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>/^fin-reports-v\d+$/.test(key)&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',event=>{
+  const request=event.request,url=new URL(request.url);
+  if(request.method!=='GET')return;
+  if(SDK.includes(url.href)){event.respondWith(caches.open(CACHE).then(async cache=>{const cached=await cache.match(request);if(cached)return cached;const response=await fetch(request);if(response.ok)await cache.put(request,response.clone());return response}));return}
+  const shell=url.origin===self.location.origin&&SHELL.some(path=>new URL(path,self.registration.scope).pathname===url.pathname);
+  if(!shell&&!SDK.includes(url.href))return;
+  const key=request.mode==='navigate'?new URL('./index.html',self.registration.scope).href:request;
+  const fresh=caches.open(CACHE).then(async cache=>{const response=await fetch(request);if(response.ok)await cache.put(key,response.clone());return response});
+  event.waitUntil(fresh.then(()=>{},()=>{}));
+  event.respondWith(caches.match(key).then(cached=>cached||fresh));
 });

@@ -9,11 +9,10 @@
   "orientation": "portrait",
   "dir": "rtl",
   "lang": "ar",
-  "background_color": "#f4efe7",
-  "theme_color": "#f4efe7",
+  "background_color": "#f2f2f7",
+  "theme_color": "#f2f2f7",
   "icons": [
-    { "src": "logo.png", "sizes": "any", "type": "image/png", "purpose": "any" },
-    { "src": "logo.png", "sizes": "any", "type": "image/png", "purpose": "maskable" },
-    { "src": "logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "logo-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
